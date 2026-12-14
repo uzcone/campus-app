@@ -4,16 +4,16 @@ module.exports = class Course extends Sequelize.Model {
   static init(sequelize) {
     return super.init({
       title: {
-        type: Sequelize.STRING(50),
+        type: Sequelize.STRING(100),
         allowNull: false,
       },
       professor: {
-        type: Sequelize.STRING(30),
+        type: Sequelize.STRING(50),
         allowNull: false,
         defaultValue: '미정',
       },
       room: {
-        type: Sequelize.STRING(30),
+        type: Sequelize.STRING(50),
         allowNull: false,
         defaultValue: '미정',
       },
@@ -40,6 +40,8 @@ module.exports = class Course extends Sequelize.Model {
   }
 
   static associate(db) {
-    db.Course.belongsTo(db.User, { foreignKey: 'userId', targetKey: 'id' });
+    db.Course.belongsToMany(db.User, { through: 'Enrollments', foreignKey: 'courseId', otherKey: 'userId' });
+    db.Course.hasMany(db.Assignment, { foreignKey: 'CourseId', onDelete: 'CASCADE' });
+    db.Course.hasMany(db.Review, { foreignKey: 'courseId', onDelete: 'CASCADE' });
   }
 };

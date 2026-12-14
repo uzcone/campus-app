@@ -3,70 +3,50 @@ const { Certificate } = require('../models');
 
 const router = express.Router();
 
-// 1. 전체 자격증 조회
 router.get('/', async (req, res, next) => {
   try {
-    const certificates = await Certificate.findAll();
+    const certificates = await Certificate.findAll({ order: [['issueDate', 'DESC']] });
     res.json(certificates);
   } catch (err) {
-    console.error(err);
     next(err);
   }
 });
 
-// 2. 단일 자격증 상세 조회
 router.get('/:id', async (req, res, next) => {
   try {
-    const item = await Certificate.findByPk(req.params.id);
-    if (!item) return res.status(404).json({ error: '자격증 정보를 찾을 수 없습니다.' });
-    res.json(item);
+    const certificate = await Certificate.findByPk(req.params.id);
+    if (!certificate) return res.status(404).json({ message: '자격증을 찾을 수 없습니다.' });
+    res.json(certificate);
   } catch (err) {
-    console.error(err);
     next(err);
   }
 });
 
-// 3. 새 자격증 등록
 router.post('/', async (req, res, next) => {
   try {
-    const { title, issuer, score, issueDate, userId } = req.body;
-    const newCert = await Certificate.create({
-      title,
-      issuer,
-      score,
-      issueDate: issueDate || new Date().toISOString().split('T')[0],
-      userId: req.user ? req.user.id : (userId || null),
-    });
-    res.status(201).json(newCert);
+    const certificate = await Certificate.create({ ...req.body, userId: req.user?.id || null });
+    res.status(201).json(certificate);
   } catch (err) {
-    console.error(err);
     next(err);
   }
 });
 
-// 4. 자격증 정보 수정
 router.put('/:id', async (req, res, next) => {
   try {
-    const item = await Certificate.findByPk(req.params.id);
-    if (!item) return res.status(404).json({ error: '자격증 정보를 찾을 수 없습니다.' });
-
-    await item.update(req.body);
-    res.json(item);
+    const [updated] = await Certificate.update(req.body, { where: { id: req.params.id } });
+    if (!updated) return res.status(404).json({ message: '수정할 자격증이 없습니다.' });
+    res.json({ message: '자격증이 수정되었습니다.', id: Number(req.params.id) });
   } catch (err) {
-    console.error(err);
     next(err);
   }
 });
 
-// 5. 자격증 삭제
 router.delete('/:id', async (req, res, next) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    const deleted = await Certificate.destroy({ where: { id } });
-    if (!deleted) return res.status(404).json({ error: '삭제할 자격증 정보를 찾을 수 없습니다.' });
-    res.json({ message: '자격증이 삭제되었습니다.', deletedId: id });
+    const deleted = await Certificate.destroy({ where: { id: req.params.id } });
+    if (!deleted) return res.status(404).json({ message: '삭제할 자격증이 없습니다.' });
+    res.json({ message: '자격증이 삭제되었습니다.', id: Number(req.params.id) });
   } catch (err) {
-    console.error(err);
     next(err);
   }
 });

@@ -1,7 +1,9 @@
 {
   "development": {
-    "dialect": "sqlite",
-    "storage": "./database.sqlite",
-    "logging": false
+    "username": "root",
+    "password": "1735",
+    "database": "campass",
+    "host": "127.0.0.1",
+    "dialect": "mysql"
   }
 }

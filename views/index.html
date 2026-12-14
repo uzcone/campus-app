@@ -3,54 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAMPASS - 대학생 학업·스펙 통합 관리</title>
+  <title>CAMPASS - 수강신청 · 강의평 · 스펙 통합 관리</title>
   <style>
     * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
     body { margin: 0; background: #f4f6f9; color: #1e293b; }
-    header { background: #1e3a8a; color: white; padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; }
+    header { background: #1e3a8a; color: white; padding: 18px 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
     header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; }
-    header span { font-size: 13px; opacity: 0.85; }
-    .container { max-width: 960px; margin: 28px auto; padding: 0 20px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .student-box { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .student-box input { width: 120px; padding: 5px 8px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; }
+    .container { max-width: 1020px; margin: 28px auto; padding: 0 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
     .tab { padding: 10px 18px; border: none; border-radius: 8px; background: #e2e8f0; color: #475569; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.15s; }
     .tab.active { background: #2563eb; color: white; }
     .card { background: white; border-radius: 12px; padding: 22px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
     .card h2 { margin: 0 0 16px; font-size: 17px; color: #0f172a; }
     .form-row { display: flex; flex-wrap: wrap; gap: 10px; }
-    .form-row input { flex: 1; min-width: 140px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .form-row input, .form-row select { flex: 1; min-width: 140px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: white; }
     .btn-primary { padding: 10px 20px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
     .btn-primary:hover { background: #1d4ed8; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
     th { background: #f8fafc; color: #475569; font-weight: 600; }
     .btn-sm { padding: 5px 10px; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; margin-right: 4px; }
+    .btn-enroll { background: #dcfce7; color: #15803d; }
+    .btn-cancel { background: #fef3c7; color: #b45309; }
     .btn-toggle { background: #dbeafe; color: #1d4ed8; }
     .btn-del { background: #fee2e2; color: #dc2626; }
     .badge-done { background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
     .badge-todo { background: #fef3c7; color: #b45309; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .badge-user { display: inline-block; background: #eff6ff; color: #1d4ed8; padding: 2px 7px; border-radius: 10px; font-size: 12px; margin: 2px; }
+    .stars { color: #f59e0b; font-weight: 700; }
   </style>
 </head>
 <body>
   <header>
     <h1>CAMPASS</h1>
-    <span>대학생 학업 · 스펙 통합 관리 서비스</span>
+    <div class="student-box">
+      <span>현재 접속 학생 ID:</span>
+      <input id="current-user-id" value="student1" onchange="loadData()" />
+    </div>
   </header>
 
   <div class="container">
     <div class="tabs">
-      <button class="tab active" onclick="switchTab('courses')">📚 수강 과목</button>
+      <button class="tab active" onclick="switchTab('courses')">📚 개설 과목 · 수강신청</button>
+      <button class="tab" onclick="switchTab('reviews')">⭐ 강의평</button>
       <button class="tab" onclick="switchTab('assignments')">📝 과제 관리</button>
       <button class="tab" onclick="switchTab('activities')">🏃 대외활동</button>
       <button class="tab" onclick="switchTab('certificates')">🏆 자격증·어학</button>
     </div>
 
     <div class="card">
-      <h2 id="form-title">새 수강 과목 등록</h2>
+      <h2 id="form-title">새 개설 과목 등록</h2>
       <form id="create-form" class="form-row" onsubmit="handleCreate(event)"></form>
     </div>
 
     <div class="card">
-      <h2 id="list-title">수강 과목 목록</h2>
+      <h2 id="list-title">개설 과목 목록</h2>
       <table>
         <thead id="table-head"></thead>
         <tbody id="table-body"></tbody>
@@ -60,41 +69,77 @@
 
   <script>
     let currentTab = 'courses';
+    let cachedCourses = [];
+
+    const getUserId = () => document.getElementById('current-user-id').value.trim() || 'student1';
 
     const config = {
       courses: {
-        formTitle: '새 수강 과목 등록',
-        listTitle: '수강 과목 목록',
+        formTitle: '새 개설 과목 등록',
+        listTitle: '개설 과목 및 수강신청 현황 (User ↔ Course N:M)',
         fields: [
-          { name: 'title', placeholder: '과목명 (예: AI웹개발2)', required: true },
-          { name: 'professor', placeholder: '교수명 (예: 김교수)' },
-          { name: 'room', placeholder: '강의실 (예: 공학관 301호)' },
-          { name: 'credits', placeholder: '학점 (예: 3)', type: 'number' },
-          { name: 'semester', placeholder: '학기 (예: 2026-2)' }
+          { name: 'title', placeholder: '과목명 (AI웹개발)', required: true },
+          { name: 'professor', placeholder: '교수명 (김교수)' },
+          { name: 'room', placeholder: '강의실 (갈멜관 201호)' },
+          { name: 'credits', placeholder: '학점 (3)', type: 'number' },
+          { name: 'semester', placeholder: '학기 (2026-2)' }
         ],
-        headers: ['ID', '과목명', '교수명', '강의실', '학점', '학기', '관리'],
+        headers: ['ID', '과목명', '교수/강의실', '학점/학기', '수강생 목록 (N:M)', '강의평', '관리'],
+        renderRow: (item) => {
+          const users = item.Users || [];
+          const me = getUserId();
+          const isEnrolled = users.some(u => u.id === me);
+          const userBadges = users.length
+            ? users.map(u => `<span class="badge-user">${u.id}</span>`).join('')
+            : '<span style="color:#94a3b8">없음</span>';
+          return `
+            <td>${item.id}</td>
+            <td><strong>${item.title}</strong></td>
+            <td>${item.professor} / ${item.room}</td>
+            <td>${item.credits}학점 (${item.semester})</td>
+            <td><strong>${users.length}명</strong> ${userBadges}</td>
+            <td>${(item.Reviews || []).length}건</td>
+            <td>
+              ${isEnrolled
+                ? `<button class="btn-sm btn-cancel" onclick="cancelEnroll(${item.id})">수강취소</button>`
+                : `<button class="btn-sm btn-enroll" onclick="enrollCourse(${item.id})">수강신청</button>`}
+              <button class="btn-sm btn-del" onclick="deleteItem(${item.id})">삭제</button>
+            </td>
+          `;
+        }
+      },
+      reviews: {
+        formTitle: '새 강의평 작성',
+        listTitle: '전체 강의평 목록 (Course 1:N Review)',
+        fields: [
+          { name: 'courseId', type: 'courseSelect', required: true },
+          { name: 'rating', type: 'ratingSelect', required: true },
+          { name: 'semester', placeholder: '수강 학기 (예: 2026-2)' },
+          { name: 'content', placeholder: '강의평 내용을 입력하세요', required: true }
+        ],
+        headers: ['ID', '과목명', '작성자', '별점', '학기', '내용', '관리'],
         renderRow: (item) => `
           <td>${item.id}</td>
-          <td><strong>${item.title}</strong></td>
-          <td>${item.professor}</td>
-          <td>${item.room}</td>
-          <td>${item.credits}학점</td>
+          <td><strong>${item.Course ? item.Course.title : '-'}</strong></td>
+          <td><span class="badge-user">${item.User ? item.User.id : (item.userId || '익명')}</span></td>
+          <td class="stars">${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)} (${item.rating})</td>
           <td>${item.semester}</td>
+          <td>${item.content}</td>
           <td><button class="btn-sm btn-del" onclick="deleteItem(${item.id})">삭제</button></td>
         `
       },
       assignments: {
         formTitle: '새 과제 등록',
-        listTitle: '과제 목록',
+        listTitle: '과제 목록 (Course 1:N Assignment)',
         fields: [
-          { name: 'courseTitle', placeholder: '과목명 (예: AI웹개발2)', required: true },
+          { name: 'CourseId', type: 'courseSelect', required: true },
           { name: 'title', placeholder: '과제명 (예: REST API 구현)', required: true },
           { name: 'dueDate', placeholder: '마감일', type: 'date', required: true }
         ],
         headers: ['ID', '과목명', '과제명', '마감일', '상태', '관리'],
         renderRow: (item) => `
           <td>${item.id}</td>
-          <td>${item.courseTitle}</td>
+          <td>${item.Course ? item.Course.title : item.courseTitle}</td>
           <td><strong>${item.title}</strong></td>
           <td>${item.dueDate}</td>
           <td>${item.isCompleted ? '<span class="badge-done">완료</span>' : '<span class="badge-todo">진행중</span>'}</td>
@@ -108,7 +153,7 @@
         formTitle: '새 대외활동 등록',
         listTitle: '대외활동 및 동아리 목록',
         fields: [
-          { name: 'name', placeholder: '활동명 (예: 멋쟁이사자처럼)', required: true },
+          { name: 'name', placeholder: '활동명 (예: 개발이제일쉬웠어요)', required: true },
           { name: 'role', placeholder: '역할 (예: 백엔드 개발자)', required: true },
           { name: 'period', placeholder: '기간 (예: 2026.03 ~ 2026.11)' },
           { name: 'description', placeholder: '활동 내용 요약' }
@@ -144,12 +189,18 @@
       }
     };
 
-    function switchTab(tab) {
+    async function fetchCourses() {
+      const res = await fetch('/courses');
+      cachedCourses = await res.json();
+    }
+
+    async function switchTab(tab) {
       currentTab = tab;
+      const keys = ['courses', 'reviews', 'assignments', 'activities', 'certificates'];
       document.querySelectorAll('.tab').forEach((btn, idx) => {
-        const keys = ['courses', 'assignments', 'activities', 'certificates'];
         btn.classList.toggle('active', keys[idx] === tab);
       });
+      if (tab === 'reviews' || tab === 'assignments') await fetchCourses();
       renderUI();
       loadData();
     }
@@ -160,9 +211,24 @@
       document.getElementById('list-title').innerText = cfg.listTitle;
 
       const form = document.getElementById('create-form');
-      form.innerHTML = cfg.fields.map(f =>
-        `<input name="${f.name}" type="${f.type || 'text'}" placeholder="${f.placeholder}" ${f.required ? 'required' : ''} />`
-      ).join('') + `<button type="submit" class="btn-primary">+ 등록</button>`;
+      form.innerHTML = cfg.fields.map(f => {
+        if (f.type === 'courseSelect') {
+          const opts = cachedCourses.length
+            ? cachedCourses.map(c => `<option value="${c.id}" data-title="${c.title}">${c.title} (${c.professor})</option>`).join('')
+            : '<option value="">먼저 개설 과목을 등록하세요</option>';
+          return `<select name="${f.name}" required>${opts}</select>`;
+        }
+        if (f.type === 'ratingSelect') {
+          return `<select name="${f.name}" required>
+            <option value="5">★★★★★ (5점)</option>
+            <option value="4">★★★★☆ (4점)</option>
+            <option value="3">★★★☆☆ (3점)</option>
+            <option value="2">★★☆☆☆ (2점)</option>
+            <option value="1">★☆☆☆☆ (1점)</option>
+          </select>`;
+        }
+        return `<input name="${f.name}" type="${f.type || 'text'}" placeholder="${f.placeholder}" ${f.required ? 'required' : ''} />`;
+      }).join('') + `<button type="submit" class="btn-primary">+ 등록</button>`;
 
       document.getElementById('table-head').innerHTML =
         `<tr>${cfg.headers.map(h => `<th>${h}</th>`).join('')}</tr>`;
@@ -171,6 +237,7 @@
     async function loadData() {
       const res = await fetch(`/${currentTab}`);
       const data = await res.json();
+      if (currentTab === 'courses') cachedCourses = data;
       const tbody = document.getElementById('table-body');
       if (!data.length) {
         tbody.innerHTML = `<tr><td colspan="${config[currentTab].headers.length}" style="text-align:center;color:#94a3b8;padding:24px;">등록된 데이터가 없습니다. 위 입력창에서 새로 등록해 보세요!</td></tr>`;
@@ -183,12 +250,40 @@
       e.preventDefault();
       const formData = new FormData(e.target);
       const body = Object.fromEntries(formData.entries());
+
+      if (currentTab === 'reviews') {
+        body.userId = getUserId();
+        body.rating = Number(body.rating);
+      }
+      if (currentTab === 'assignments') {
+        const select = e.target.querySelector('select[name="CourseId"]');
+        body.courseTitle = select?.selectedOptions[0]?.dataset?.title || '과목 과제';
+      }
+
+      Object.keys(body).forEach(k => { if (body[k] === '') delete body[k]; });
+
       await fetch(`/${currentTab}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
       e.target.reset();
+      loadData();
+    }
+
+    async function enrollCourse(courseId) {
+      await fetch(`/courses/${courseId}/enroll`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: getUserId() })
+      });
+      loadData();
+    }
+
+    async function cancelEnroll(courseId) {
+      await fetch(`/courses/${courseId}/enroll?userId=${encodeURIComponent(getUserId())}`, {
+        method: 'DELETE'
+      });
       loadData();
     }
 

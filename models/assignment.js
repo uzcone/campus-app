@@ -4,15 +4,15 @@ module.exports = class Assignment extends Sequelize.Model {
   static init(sequelize) {
     return super.init({
       courseTitle: {
-        type: Sequelize.STRING(50),
-        allowNull: false,
-      },
-      title: {
         type: Sequelize.STRING(100),
         allowNull: false,
       },
+      title: {
+        type: Sequelize.STRING(150),
+        allowNull: false,
+      },
       dueDate: {
-        type: Sequelize.DATEONLY,
+        type: Sequelize.STRING(30),
         allowNull: false,
       },
       isCompleted: {
@@ -34,5 +34,6 @@ module.exports = class Assignment extends Sequelize.Model {
 
   static associate(db) {
     db.Assignment.belongsTo(db.User, { foreignKey: 'userId', targetKey: 'id' });
+    db.Assignment.belongsTo(db.Course, { foreignKey: 'CourseId' });
   }
 };

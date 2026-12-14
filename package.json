@@ -5,7 +5,7 @@
   "main": "app.js",
   "scripts": {
     "start": "nodemon",
-    "test": "jest"
+    "test": "jest --forceExit"
   },
   "author": "Prof. Wonvin Kim, Computer Software, Korean Bibie University",
   "license": "ISC",
@@ -21,8 +21,7 @@
     "passport": "^0.4.1",
     "passport-kakao": "^1.0.0",
     "passport-local": "^1.0.0",
-    "sequelize": "^6.3.5",
-    "sqlite3": "^6.0.1"
+    "sequelize": "^6.3.5"
   },
   "devDependencies": {
     "jest": "^30.5.2",
